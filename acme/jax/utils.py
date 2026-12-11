@@ -547,7 +547,7 @@ def sample_uint32(random_key: jax_types.PRNGKey) -> int:
   # randint only accepts int32 values as min and max.
   jax_random = jax.random.randint(
       random_key, shape=(), minval=iinfo.min, maxval=iinfo.max, dtype=jnp.int32)
-  return np.uint32(jax_random).item()
+  return np.uint32(jax_random).item()  # pyrefly: ignore[no-matching-overload]
 
 
 class PrefetchIterator(core.PrefetchingIterator):
