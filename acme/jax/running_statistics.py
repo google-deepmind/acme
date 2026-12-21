@@ -178,6 +178,7 @@ def update(state: RunningStatisticsState,
   if pmap_axis_name is not None:
     step_increment = jax.lax.psum(step_increment, axis_name=pmap_axis_name)
   count = state.count + step_increment
+  safe_count = jnp.where(count > 0, count, 1.0)
 
   # Validation is important. If the shapes don't match exactly, but are
   # compatible, arrays will be silently broadcasted resulting in incorrect
@@ -204,7 +205,7 @@ def update(state: RunningStatisticsState,
           weights,
           list(weights.shape) + [1] * (batch.ndim - weights.ndim))
       diff_to_old_mean = diff_to_old_mean * expanded_weights
-    mean_update = jnp.sum(diff_to_old_mean, axis=batch_axis) / count
+    mean_update = jnp.sum(diff_to_old_mean, axis=batch_axis) / safe_count
     if pmap_axis_name is not None:
       mean_update = jax.lax.psum(
           mean_update, axis_name=pmap_axis_name)
@@ -240,9 +241,9 @@ def update(state: RunningStatisticsState,
       return std
     # Summed variance can get negative due to rounding errors.
     summed_variance = jnp.maximum(summed_variance, 0)
-    std = jnp.sqrt(summed_variance / count)
-    std = jnp.clip(std, std_min_value, std_max_value)
-    return std
+    updated_std = jnp.sqrt(summed_variance / safe_count)
+    updated_std = jnp.clip(updated_std, std_min_value, std_max_value)
+    return jnp.where(count > 0, updated_std, std)
 
   std = tree_utils.fast_map_structure_with_path(compute_std, summed_variance,
                                                 state.std)

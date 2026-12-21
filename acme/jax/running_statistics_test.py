@@ -300,6 +300,45 @@ class RunningStatisticsTest(absltest.TestCase):
     denormalized = running_statistics.denormalize(normalized, state)
     self.assert_allclose(denormalized, x)
 
+  def test_zero_weights_from_init(self):
+    state = running_statistics.init_state(specs.Array((5,), jnp.float32))
+    x = jnp.arange(10, dtype=jnp.float32).reshape(2, 5)
+    zero_weights = jnp.zeros((2,), dtype=jnp.float32)
+
+    jit_update = jax.jit(update_and_validate)
+    state = jit_update(state, x, weights=zero_weights)
+
+    self.assertEqual(state.count, 0.0)
+    self.assert_allclose(state.mean, jnp.zeros((5,), dtype=jnp.float32))
+    self.assert_allclose(
+        state.summed_variance, jnp.zeros((5,), dtype=jnp.float32))
+    self.assert_allclose(state.std, jnp.ones((5,), dtype=jnp.float32))
+
+    # Subsequent non-zero update should match updating directly from init_state.
+    state = jit_update(state, x)
+    expected = jit_update(
+        running_statistics.init_state(specs.Array((5,), jnp.float32)), x)
+    self.assert_allclose(state.mean, expected.mean)
+    self.assert_allclose(state.std, expected.std)
+
+  def test_empty_batch_from_init(self):
+    state = running_statistics.init_state(specs.Array((5,), jnp.float32))
+    empty_x = jnp.zeros((0, 5), dtype=jnp.float32)
+
+    state = update_and_validate(state, empty_x)
+
+    self.assertEqual(state.count, 0.0)
+    self.assert_allclose(state.mean, jnp.zeros((5,), dtype=jnp.float32))
+    self.assert_allclose(
+        state.summed_variance, jnp.zeros((5,), dtype=jnp.float32))
+    self.assert_allclose(state.std, jnp.ones((5,), dtype=jnp.float32))
+
+    x = jnp.arange(10, dtype=jnp.float32).reshape(2, 5)
+    state = update_and_validate(state, x)
+    normalized = running_statistics.normalize(x, state)
+    self.assert_allclose(jnp.mean(normalized, axis=0), jnp.zeros((5,)))
+    self.assert_allclose(jnp.std(normalized, axis=0), jnp.ones((5,)))
+
 
 if __name__ == '__main__':
   absltest.main()
