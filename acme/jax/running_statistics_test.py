@@ -301,7 +301,6 @@ class RunningStatisticsTest(absltest.TestCase):
     self.assert_allclose(denormalized, x)
 
   def test_zero_weights_from_init(self):
-    
     state = running_statistics.init_state(specs.Array((5,), jnp.float32))
     x = jnp.arange(10, dtype=jnp.float32).reshape(2, 5)
     zero_weights = jnp.zeros((2,), dtype=jnp.float32)
