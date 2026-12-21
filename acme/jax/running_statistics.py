@@ -179,7 +179,7 @@ def update(state: RunningStatisticsState,
     step_increment = jax.lax.psum(step_increment, axis_name=pmap_axis_name)
   count = state.count + step_increment
   safe_count = jnp.where(count > 0, count, 1.0)
-             
+
   # Validation is important. If the shapes don't match exactly, but are
   # compatible, arrays will be silently broadcasted resulting in incorrect
   # statistics.
