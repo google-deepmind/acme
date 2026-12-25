@@ -34,6 +34,8 @@ class ActionRepeatWrapper(base.EnvironmentWrapper):
     # Step the environment by repeating action.
     for _ in range(self._num_repeats):
       timestep = self._environment.step(action)
+      if timestep.first():
+        return timestep
 
       # Accumulate reward and discount.
       reward += timestep.reward * discount
